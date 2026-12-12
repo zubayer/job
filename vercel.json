@@ -1,0 +1,6 @@
+{
+  "crons": [
+    { "path": "/api/internal/recheck", "schedule": "17 11 * * *" },
+    { "path": "/api/internal/worker", "schedule": "47 11 * * *" }
+  ]
+}
