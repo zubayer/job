@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { canonicalKey, normalizeUrl, parseSubmittedUrl, safeHref } from "@/lib/core/url";
+import { applyHref, canonicalKey, normalizeUrl, parseSubmittedUrl, safeHref } from "@/lib/core/url";
 import { isBlockedAddress, isBlockedHostname } from "@/lib/core/ssrf";
 import { computeDisplayStatus, deadlineCutoff, parseHumanDate, parseStructuredDate } from "@/lib/core/dates";
 import { parseDegree, parseEligibility, parseReferences } from "@/lib/core/eligibility";
@@ -232,4 +232,17 @@ test("'until the position is filled' is not closure wording", () => {
 test("more closure phrasings", () => {
   expect(detectClosed("We're sorry… the job you are trying to apply for has been filled.")).toBeTruthy();
   expect(detectClosed("Applications will be reviewed until the position has been filled.")).toBeNull();
+});
+
+describe("applyHref", () => {
+  const base = { original_url: "https://jobs.example.gov/job/123/", canonical_url: "https://jobs.example.gov/job/123", application_url: "https://ats.example.com/apply/9", locked_fields: [] as string[] };
+  test("sends visitors to the pasted link, not a parser-guessed application URL", () => {
+    expect(applyHref(base)).toBe("https://jobs.example.gov/job/123/");
+  });
+  test("a curator-edited (locked) application URL wins", () => {
+    expect(applyHref({ ...base, locked_fields: ["application_url"] })).toBe("https://ats.example.com/apply/9");
+  });
+  test("never returns a non-http link", () => {
+    expect(applyHref({ ...base, original_url: "javascript:alert(1)", canonical_url: null, application_url: null })).toBeNull();
+  });
 });
