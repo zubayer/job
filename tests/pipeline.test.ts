@@ -212,3 +212,10 @@ describe("SafeFetcher refuses private targets before connecting", () => {
     await expect(new SafeFetcher({ timeoutMs: 2000, maxBytes: 1000, userAgent: "test", respectRobots: false }).fetch(u)).rejects.toMatchObject({ code: expect.stringMatching(/blocked_address|invalid_url/) });
   });
 });
+
+test("filled posting with an empty page is reported as closed, not 'not a job'", async () => {
+  const url = "https://www.jpl.jobs/job/R6402/Example-Postdoc";
+  const out = await gatherJob(url, deps(new FixtureFetcher({ [url]: { body: fx("filled.html") } })));
+  expect(out.kind).toBe("rejected");
+  if (out.kind === "rejected") { expect(out.code).toBe("job_closed"); expect(out.message).toMatch(/has been filled/); }
+});

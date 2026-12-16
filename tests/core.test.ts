@@ -228,3 +228,8 @@ test("'until the position is filled' is not closure wording", () => {
   expect(detectClosed("Applications are reviewed on a rolling basis until the position is filled.")).toBeNull();
   expect(detectClosed("The position has been filled.")).toBeTruthy();
 });
+
+test("more closure phrasings", () => {
+  expect(detectClosed("We're sorry… the job you are trying to apply for has been filled.")).toBeTruthy();
+  expect(detectClosed("Applications will be reviewed until the position has been filled.")).toBeNull();
+});

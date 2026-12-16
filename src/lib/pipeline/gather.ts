@@ -12,6 +12,7 @@ import { fetchAtsPosting, matchAts } from "./ats";
 import type { StructuredExtractor } from "./extractor";
 import type { SearchProvider, SearchResult } from "./search";
 import { buildJobDraft, type JobDraft, type SourceDoc } from "./build";
+import { detectClosed } from "../core/timing";
 
 export interface GatherDeps {
   fetcher: JobFetcher;
@@ -100,6 +101,13 @@ export async function gatherJob(rawUrl: string, deps: GatherDeps): Promise<Gathe
     const cls = classifyPage(page);
     pageKind = structured ? "single_job" : cls.kind;
     if (!structured && page.postings.length === 1) structured = page.postings[0];
+    // A filled/removed posting often leaves a near-empty page: say so plainly.
+    if (pageKind !== "single_job") {
+      const closed = detectClosed([page.h1, page.title, page.text].filter(Boolean).join("\n"));
+      if (closed && !structured) {
+        return reject("job_closed", `The employer's page says this job is no longer open: "${closed}" Nothing was published.`);
+      }
+    }
     if (pageKind === "multi_job" || pageKind === "listing" || pageKind === "not_job") {
       return reject(pageKind === "not_job" ? "not_a_job" : pageKind, cls.reason);
     }

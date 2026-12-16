@@ -21,7 +21,7 @@ const ROLLING_RE = /\b(rolling basis|on a rolling|rolling review|reviewed as (th
 const UNTIL_FILLED_RE = /\b(until (the )?(position|job|role|vacancy) (is|has been) filled|open until filled|until filled|until a suitable candidate)\b/i;
 const POSTED_RE = /\b(date posted|posted on|posting date|posted:|published on|publication date|opening date|open date|date opened)\b/i;
 
-export const CLOSED_RE = /\b(no longer (accepting|available|open|active)|position has been filled|(job|position|posting|requisition|vacancy|role) (is|has been) (closed|filled|removed|expired|cancelled|canceled)|posting has expired|applications? (are |is )?(now )?closed|job (is )?no longer available|not accepting (new )?applications|this job (posting )?(has )?expired|recruitment (is |has )?(closed|ended))\b/i;
+export const CLOSED_RE = /\b(no longer (accepting|available|open|active)|position has been filled|(job|position|posting|requisition|vacancy|role) (is|has been) (closed|filled|removed|expired|cancelled|canceled)|posting has expired|applications? (are |is )?(now )?closed|job (is )?no longer available|not accepting (new )?applications|this job (posting )?(has )?expired|recruitment (is |has )?(closed|ended)|(job|position|posting|role|vacancy|opening)\b[^.!?]{0,60}\b(has been|was|is now) (filled|closed|removed)|no longer exists)\b/i;
 
 export function extractTiming(text: string, referenceYear: number): TimingResult {
   const r: TimingResult = {
