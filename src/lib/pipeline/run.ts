@@ -15,7 +15,7 @@ import { getSearchProvider, type SearchProvider } from "./search";
 import { OfficialLogoResolver, type LogoResolver } from "./logo";
 import { gatherJob, hash } from "./gather";
 import { parseHtml } from "./parse";
-import { fetchAtsPosting, matchAts } from "./ats";
+import { fetchAtsPosting, findWorkdayByReqId, matchAts, matchWorkdayAlias } from "./ats";
 import { trustRank } from "./build";
 
 export interface RunDeps {
@@ -287,8 +287,10 @@ async function runRecheck(task: ImportTask, deps: RunDeps, queue: DbQueue) {
   let hasApply = false;
 
   try {
-    const ats = matchAts(job.original_url);
-    if (ats) {
+    const alias = matchAts(job.original_url) ? null : matchWorkdayAlias(job.original_url);
+    const ats = matchAts(job.original_url) ?? (alias ? await findWorkdayByReqId(alias, deps.fetcher) : null);
+    if (alias && !ats) { outcome = "gone"; evidence = `Job ${alias.reqId} is no longer listed on the employer's Workday board.`; }
+    else if (ats) {
       const p = await fetchAtsPosting(ats, deps.fetcher);
       if (!p || !p.activeOnAts) { outcome = "gone"; evidence = "No longer listed as active on the applicant-tracking system."; }
       else { contentHash = hash((p.descriptionText ?? "")); hasApply = true; httpStatus = 200; }

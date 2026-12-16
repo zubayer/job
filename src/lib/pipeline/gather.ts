@@ -8,7 +8,7 @@ import { canonicalKey, hostOf, isAggregatorHost, isAtsHost, normalizeUrl, regist
 import { normalizeForMatch } from "../core/text";
 import { FetchError, renderWithService, type JobFetcher } from "./fetcher";
 import { classifyPage, parseHtml, type PageKind, type ParsedPage, type StructuredPosting } from "./parse";
-import { fetchAtsPosting, matchAts } from "./ats";
+import { fetchAtsPosting, findWorkdayByReqId, matchAts, matchWorkdayAlias } from "./ats";
 import type { StructuredExtractor } from "./extractor";
 import type { SearchProvider, SearchResult } from "./search";
 import { buildJobDraft, type JobDraft, type SourceDoc } from "./build";
@@ -43,7 +43,18 @@ export async function gatherJob(rawUrl: string, deps: GatherDeps): Promise<Gathe
   // 1) Official structured source: ATS public API when the URL is a known ATS posting.
   let structured: StructuredPosting | null = null;
   let atsUrl: string | null = null;
-  const ats = matchAts(url);
+  let ats = matchAts(url);
+  // Alias career sites (JavaScript-only pages) → the employer's own Workday board, by requisition ID.
+  const alias = ats ? null : matchWorkdayAlias(url);
+  if (alias) {
+    try {
+      ats = await findWorkdayByReqId(alias, deps.fetcher);
+      if (ats) notes.push(`Read job ${alias.reqId} from the employer's Workday board (${alias.host}); the career-site page only shows details after JavaScript runs.`);
+      else notes.push(`Job ${alias.reqId} was not found on the employer's Workday board (${alias.host}).`);
+    } catch (e) {
+      notes.push(`Workday lookup for ${alias.reqId} failed (${e instanceof Error ? e.message : "error"}).`);
+    }
+  }
   if (ats) {
     try {
       structured = await fetchAtsPosting(ats, deps.fetcher);

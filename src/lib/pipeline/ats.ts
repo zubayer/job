@@ -42,6 +42,49 @@ export function matchAts(rawUrl: string): AtsMatch | null {
   return null;
 }
 
+/**
+ * Career sites that front a Workday job board but only show job details after JavaScript
+ * runs (e.g. Phenom-hosted sites). Their links carry the Workday requisition ID (R1234),
+ * so the job can be looked up on the employer's own Workday board instead.
+ * Extend with WORKDAY_ALIASES="host=tenant.wdN/site,host2=..." if needed.
+ */
+const DEFAULT_WORKDAY_ALIASES: Record<string, { host: string; tenant: string; site: string }> = {
+  "jpl.jobs": { host: "citjpl.wd5.myworkdayjobs.com", tenant: "citjpl", site: "jobs" },
+};
+
+function workdayAliases() {
+  const map = { ...DEFAULT_WORKDAY_ALIASES };
+  for (const entry of (process.env.WORKDAY_ALIASES ?? "").split(",").map((e) => e.trim()).filter(Boolean)) {
+    const m = entry.match(/^([a-z0-9.-]+)=([a-z0-9-]+)\.(wd\d+)\/([A-Za-z0-9_-]+)$/i);
+    if (m) map[m[1].toLowerCase()] = { host: `${m[2]}.${m[3]}.myworkdayjobs.com`, tenant: m[2], site: m[4] };
+  }
+  return map;
+}
+
+/** For an alias site link like https://www.jpl.jobs/job/R6402/..., return the Workday board and requisition ID. */
+export function matchWorkdayAlias(rawUrl: string): { host: string; tenant: string; site: string; reqId: string } | null {
+  let u: URL;
+  try { u = new URL(rawUrl); } catch { return null; }
+  const host = u.hostname.toLowerCase().replace(/^www\./, "");
+  const board = workdayAliases()[host];
+  if (!board) return null;
+  const req = u.pathname.match(/\/(R\d{3,})(?:\/|$)/i)?.[1];
+  return req ? { ...board, reqId: req.toUpperCase() } : null;
+}
+
+/** Find the exact requisition on the Workday board (search by ID, then require an exact ID match). */
+export async function findWorkdayByReqId(alias: NonNullable<ReturnType<typeof matchWorkdayAlias>>, fetcher: JobFetcher): Promise<AtsMatch | null> {
+  const res = await fetcher.fetch(`https://${alias.host}/wday/cxs/${alias.tenant}/${alias.site}/jobs`, {
+    accept: "json", method: "POST", body: JSON.stringify({ appliedFacets: {}, limit: 20, offset: 0, searchText: alias.reqId }),
+  });
+  const data = JSON.parse(res.body) as { jobPostings?: { externalPath?: string; bulletFields?: string[] }[] };
+  const hit = (data.jobPostings ?? []).find((p) =>
+    (p.externalPath ?? "").toUpperCase().endsWith(`_${alias.reqId}`) || (p.bulletFields ?? []).some((b) => b.toUpperCase() === alias.reqId));
+  if (!hit?.externalPath) return null;
+  const path = hit.externalPath.startsWith("/") ? hit.externalPath : `/${hit.externalPath}`;
+  return { ats: "workday", board: alias.tenant, id: alias.reqId, apiUrl: `https://${alias.host}/wday/cxs/${alias.tenant}/${alias.site}${path}` };
+}
+
 const s = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
 
 function splitLocation(name: string | null) {
@@ -118,6 +161,7 @@ export async function fetchAtsPosting(match: AtsMatch, fetcher: JobFetcher): Pro
   p.employmentType = info.timeType ? [String(info.timeType)] : [];
   p.requisitionId = s(info.jobReqId);
   p.applyUrl = s(info.externalUrl);
+  if (!p.requisitionId) p.requisitionId = s(info.jobReqId);
   p.activeOnAts = info.canApply !== false;
   // Workday exposes relative "Posted 30+ Days Ago" text, not a posting date: keep null.
   return p;

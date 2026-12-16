@@ -285,7 +285,9 @@ export function buildJobDraft(input: BuildInput): JobDraft {
   // ---------------- Status (from this fetch) ----------------
   let status: "open" | "closed" | "unverified" = "unverified";
   let statusReason = "Open status not verified on the official site.";
-  const closedText = detectClosed(primary.text);
+  // When the employer's ATS API reports the job active, page text (possibly a JavaScript placeholder) can't override it.
+  const atsActive = !!s && s.source !== "json_ld" && s.activeOnAts;
+  const closedText = atsActive ? null : detectClosed(primary.text);
   if (closedText) { status = "closed"; statusReason = "Official page says the posting is closed."; textEv("status", closedText); }
   else if (s && s.source !== "json_ld" && s.activeOnAts) { status = "open"; statusReason = "Listed as active on the employer's applicant-tracking system."; structuredEv("status", "active", structLabel); }
   else if (primary.httpStatus === 200 && (page?.applyLinks.length || s?.directApply) && primary.sourceType === "official_posting") { status = "open"; statusReason = "Official posting is live with an application link."; evidence.push({ field_path: "status", source_key: P, excerpt: null, status: "verified_official", derivation: "Live official page with an Apply link", structured_value: page?.applyLinks.slice(0, 2) }); }

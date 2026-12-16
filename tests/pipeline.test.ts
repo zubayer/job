@@ -219,3 +219,23 @@ test("'filled' placeholder page is reported clearly, without claiming the job is
   expect(out.kind).toBe("rejected");
   if (out.kind === "rejected") { expect(out.code).toBe("closed_or_js_page"); expect(out.message).toMatch(/has been filled/); expect(out.message).toMatch(/JavaScript/); }
 });
+
+test("jpl.jobs link is read from JPL's Workday board by requisition ID (placeholder page ignored)", async () => {
+  const url = "https://www.jpl.jobs/job/R6402/Example-Postdoc";
+  const fetcher = new FixtureFetcher({
+    "https://citjpl.wd5.myworkdayjobs.com/wday/cxs/citjpl/jobs/jobs": { body: fx("workday-search.json"), type: "application/json" },
+    "https://citjpl.wd5.myworkdayjobs.com/wday/cxs/citjpl/jobs/job/JPL-Campus/JPL-Postdoc--Example-mm-Wave-Sensing_R6402": { body: fx("workday-job.json"), type: "application/json" },
+    [url]: { body: fx("filled.html") },
+  });
+  const out = await gatherJob(url, deps(fetcher));
+  expect(out.kind).toBe("draft");
+  if (out.kind !== "draft") return;
+  const j = out.draft.job;
+  expect(j.title).toBe("JPL Postdoc: Example mm-Wave Sensing");
+  expect(j.organization_name).toBe("Jet Propulsion Laboratory");
+  expect(j.requisition_id).toBe("R6402");
+  expect(j.status).toBe("open");
+  expect(j.citizenship).toBe("conditional");
+  expect(String(j.application_url)).toMatch(/myworkdayjobs\.com/);
+  expect(out.draft.decision.publish).toBe(true);
+});
