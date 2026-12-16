@@ -213,9 +213,9 @@ describe("SafeFetcher refuses private targets before connecting", () => {
   });
 });
 
-test("filled posting with an empty page is reported as closed, not 'not a job'", async () => {
+test("'filled' placeholder page is reported clearly, without claiming the job is closed", async () => {
   const url = "https://www.jpl.jobs/job/R6402/Example-Postdoc";
   const out = await gatherJob(url, deps(new FixtureFetcher({ [url]: { body: fx("filled.html") } })));
   expect(out.kind).toBe("rejected");
-  if (out.kind === "rejected") { expect(out.code).toBe("job_closed"); expect(out.message).toMatch(/has been filled/); }
+  if (out.kind === "rejected") { expect(out.code).toBe("closed_or_js_page"); expect(out.message).toMatch(/has been filled/); expect(out.message).toMatch(/JavaScript/); }
 });

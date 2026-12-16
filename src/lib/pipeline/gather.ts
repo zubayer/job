@@ -105,7 +105,9 @@ export async function gatherJob(rawUrl: string, deps: GatherDeps): Promise<Gathe
     if (pageKind !== "single_job") {
       const closed = detectClosed([page.h1, page.title, page.text].filter(Boolean).join("\n"));
       if (closed && !structured) {
-        return reject("job_closed", `The employer's page says this job is no longer open: "${closed}" Nothing was published.`);
+        // Some career sites (e.g. Phenom-based ones) serve a "filled" placeholder to non-browser
+        // clients and load the real job with JavaScript, so this is not proof the job is closed.
+        return reject("closed_or_js_page", `The page JobFeed received says: "${closed}" If the job is still open in your browser, this site loads job details with JavaScript. Tap Apply on the job page and paste the application-system link (for example a myworkdayjobs.com URL) instead. Nothing was published.`);
       }
     }
     if (pageKind === "multi_job" || pageKind === "listing" || pageKind === "not_job") {
