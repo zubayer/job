@@ -3,6 +3,7 @@ import type { JobRow } from "@/lib/types";
 import { JOB_FAMILY_LABEL } from "@/lib/types";
 import { computeDisplayStatus, dateInTz, formatDate } from "@/lib/core/dates";
 import { citizenshipShort, EMPLOYMENT_LABEL, lettersShort, MODE_LABEL } from "@/lib/labels";
+import { applyHref } from "@/lib/core/url";
 import { OrgLogo } from "./OrgLogo";
 import { StatusBadge } from "./StatusBadge";
 import { BookmarkButton } from "./BookmarkButton";
@@ -13,6 +14,8 @@ export function JobCard({ job, displayTz }: { job: JobRow; displayTz: string }) 
   const meta = [JOB_FAMILY_LABEL[job.job_family], job.employment_type ? EMPLOYMENT_LABEL[job.employment_type] : null, job.work_mode ? MODE_LABEL[job.work_mode] : null].filter(Boolean);
   const showStatus = status.key !== "open" || !!job.deadline_date;
   const titleId = `job-${job.id}`;
+  const apply = applyHref(job);
+  const ext = { target: "_blank", rel: "noopener noreferrer nofollow" } as const;
   return (
     <article aria-labelledby={titleId} className="surface p-4 sm:p-5">
       <div className="flex gap-3 sm:gap-4">
@@ -20,7 +23,7 @@ export function JobCard({ job, displayTz }: { job: JobRow; displayTz: string }) 
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <h2 id={titleId} className="text-base sm:text-lg font-semibold leading-snug text-ink break-words">
-              <Link href={`/jobs/${job.slug}`} className="hover:underline underline-offset-2">{job.title}</Link>
+              {apply ? <a href={apply} {...ext} className="hover:underline underline-offset-2">{job.title}</a> : <Link href={`/jobs/${job.slug}`} className="hover:underline underline-offset-2">{job.title}</Link>}
             </h2>
             <div className="-mt-2 -mr-2">
               <BookmarkButton job={{ slug: job.slug, title: job.title, organization: job.organization_name, location: job.location_text, deadline: job.deadline_date }} />
@@ -50,7 +53,12 @@ export function JobCard({ job, displayTz }: { job: JobRow; displayTz: string }) 
       </dl>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-        <Link href={`/jobs/${job.slug}`} className="btn-primary">View details<span className="sr-only">: {job.title}</span></Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {apply
+            ? <a href={apply} {...ext} className="btn-primary">Apply<span className="sr-only"> on the official website: {job.title}</span> ↗</a>
+            : null}
+          <Link href={`/jobs/${job.slug}`} className={apply ? "btn-secondary" : "btn-primary"}>Details<span className="sr-only">: {job.title}</span></Link>
+        </div>
         <span className="text-xs text-ink-faint">{job.checked_at ? `Source checked: ${formatDate(dateInTz(new Date(job.checked_at), displayTz))}` : `Added: ${formatDate(dateInTz(new Date(job.added_at), displayTz))}`}</span>
       </div>
     </article>
