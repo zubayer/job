@@ -5,7 +5,7 @@ import { getJobBySlug } from "@/lib/repo/jobs";
 import { JOB_FAMILY_LABEL } from "@/lib/types";
 import { computeDisplayStatus, dateInTz, formatDate, formatInstant } from "@/lib/core/dates";
 import { DEGREE_LABEL, EMPLOYMENT_LABEL, MODE_LABEL, OPT_LABEL, REQ_LABEL, salaryText, SPONSOR_LABEL } from "@/lib/labels";
-import { safeHref, hostOf } from "@/lib/core/url";
+import { applyHref, safeHref, hostOf } from "@/lib/core/url";
 import { serverConfig } from "@/lib/config";
 import { OrgLogo } from "@/components/OrgLogo";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -68,7 +68,7 @@ export default async function JobPage({ params }: { params: Params }) {
   const { job, organization: org, details, evidence, sources, related } = d;
   const { displayTz } = serverConfig();
   const status = computeDisplayStatus(job, new Date(), displayTz);
-  const apply = safeHref(job.application_url) ?? safeHref(job.canonical_url);
+  const apply = applyHref(job);
   const salary = salaryText(job);
   const materials = (details?.materials ?? {}) as Record<string, unknown>;
   const materialList = [

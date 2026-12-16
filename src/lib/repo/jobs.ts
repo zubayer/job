@@ -4,6 +4,7 @@ import { publicClient } from "../supabase/public";
 import { JOB_FAMILIES, type JobRow, type OrganizationRow } from "../types";
 
 export const FEED_COLUMNS = [
+  "original_url", "canonical_url", "application_url", "locked_fields",
   "id", "slug", "title", "job_family", "skills", "discipline_tags", "employment_type", "work_mode", "organization_id", "organization_name",
   "location_text", "country", "posted_at", "added_at", "deadline_date", "deadline_at", "deadline_precision", "deadline_timezone", "deadline_tz_assumed",
   "deadline_type", "deadline_cutoff", "status", "checked_at", "summary", "eligibility_summary", "citizenship", "permanent_residency", "sponsorship",

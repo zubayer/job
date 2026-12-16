@@ -122,3 +122,17 @@ export function safeHref(url: string | null | undefined): string | null {
     return null;
   }
 }
+
+/**
+ * Where "Apply" sends a visitor: the exact link the curator pasted, unless the curator
+ * deliberately edited the application URL (a locked field), which then wins.
+ */
+export function applyHref(job: {
+  original_url?: string | null;
+  canonical_url?: string | null;
+  application_url?: string | null;
+  locked_fields?: string[] | null;
+}): string | null {
+  const edited = (job.locked_fields ?? []).includes("application_url") ? safeHref(job.application_url) : null;
+  return edited ?? safeHref(job.original_url) ?? safeHref(job.canonical_url) ?? safeHref(job.application_url);
+}

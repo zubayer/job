@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { requireOwnerPage } from "@/lib/auth";
 import { safeHref, hostOf } from "@/lib/core/url";
 import { JobEditor } from "./JobEditor";
+import { PublishAnyway } from "./PublishAnyway";
 
 export const metadata: Metadata = { title: "Edit job", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -33,7 +34,9 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
         {job.status_reason && <p className="text-sm text-ink-muted mt-1">{job.status_reason}</p>}
       </header>
 
-      {tasks && tasks[0]?.failure_message && <div role="note" className="rounded-md border border-[#F2BFBF] bg-[#FDECEC] p-3 text-sm text-[#8A1C1C]">{tasks[0].failure_message}</div>}
+      {job.publication_state === "needs_attention" && (
+        <PublishAnyway jobId={job.id} reasons={tasks?.[0]?.failure_message ?? "Automatic checks held this job back."} employer={job.organization_name ?? ""} />
+      )}
 
       <JobEditor job={job} />
 
